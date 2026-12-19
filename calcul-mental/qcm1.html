@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calcul mental – QCM 1 : multiplier par 10</title>
+<meta name="claude:search" content="Jeu d'entraînement au calcul mental : 20 multiplications de nombres décimaux par 10, 100 ou 1 000, avec 5 secondes par calcul et 4 propositions de réponse. L'élève voit sa note sur 20 à la fin et peut recommencer. Page simple et colorée, type quiz chronométré.">
+<style>
+:root{--bg:#f4f7fb;--ink:#1d2433;--blue:#2457c5;--ok:#1b8a4b;--ko:#c0392b}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,"Liberation Sans",sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;justify-content:center;padding:16px}
+main{width:100%;max-width:640px}.card{background:#fff;border-radius:16px;padding:22px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+h1{font-size:1.5rem;margin:0 0 4px}.sub{color:#556;margin:0 0 18px}
+label{font-weight:bold;display:block;margin:12px 0 6px}select,input[type=text]{width:100%;font-size:1.2rem;padding:10px;border:2px solid #b8c4dc;border-radius:10px}
+button{font:inherit;cursor:pointer}.go{margin-top:18px;width:100%;font-size:1.3rem;padding:14px;border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:bold}
+.go:disabled{background:#9aa8c8;cursor:default}
+.rules{background:#eef3ff;border-radius:10px;padding:10px 14px;margin-top:14px;font-size:.95rem}
+.top{display:flex;justify-content:space-between;font-weight:bold;margin-bottom:8px}
+.bar{height:14px;background:#e3e8f2;border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;width:100%;background:var(--blue)}
+.bar.low i{background:var(--ko)}
+.calc{font-size:2.6rem;font-weight:bold;text-align:center;margin:26px 0}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{font-size:1.7rem;padding:18px 6px;border:2px solid #b8c4dc;border-radius:14px;background:#fff;color:var(--ink)}
+.opt:hover,.opt:focus{border-color:var(--blue);background:#eef3ff;outline:0}
+.opt small{display:block;font-size:.7rem;color:#889}
+.count{font-size:6rem;text-align:center;font-weight:bold;color:var(--blue);margin:40px 0}
+.score{font-size:4rem;text-align:center;font-weight:bold;color:var(--blue)}.msg{text-align:center;font-size:1.2rem;margin-bottom:14px}
+ul{padding-left:0;list-style:none}li{padding:8px 10px;border-radius:8px;margin:4px 0;background:#fdecea}
+.note{font-size:.9rem;margin-top:12px;padding:10px;border-radius:8px;background:#f1f1f1;word-break:break-word}
+.hid{display:none}
+</style></head><body><main>
+<div class="card" id="s-start"><h1>Calcul mental</h1><p class="sub">QCM 1 : multiplier par 10 · 20 calculs · 5 secondes par calcul</p>
+<div id="who"></div>
+<div class="rules">Pour chaque calcul, clique sur la bonne réponse (ou appuie sur 1, 2, 3, 4). Si tu ne réponds pas en 5 secondes, on passe au calcul suivant. Tu auras ta note sur 20 à la fin.</div>
+<button class="go" id="start" disabled>Commencer</button></div>
+<div class="card hid" id="s-count"><div class="count" id="cnt">3</div><p class="msg">Prépare-toi…</p></div>
+<div class="card hid" id="s-q"><div class="top"><span id="qn"></span><span id="sec"></span></div><div class="bar" id="bar"><i id="fill"></i></div>
+<div class="calc" id="calc"></div><div class="opts" id="opts"></div></div>
+<div class="card hid" id="s-end"><div class="score" id="sc"></div><p class="msg" id="mg"></p><div id="err"></div>
+<div class="note" id="send"></div>
+<button class="go" id="again">Recommencer</button></div>
+</main>
+<script>
+const CONFIG={
+  eleves:[],            // liste des prénoms, ex. ["Alice","Bruno"] ; vide = l'élève tape son prénom
+  resultsUrl:"",        // adresse du script Google Apps Script (voir « Installation résultats »)
+  secondes:5
+};
+const NUM=1, TITRE="QCM 1 : multiplier par 10", DATA=[{"t": "3,5 × 10", "c": "35", "d": ["3,5", "350", "3 500"]}, {"t": "0,7 × 10", "c": "7", "d": ["70", "700", "0,70"]}, {"t": "4,28 × 10", "c": "42,8", "d": ["4 280", "4,280", "4,28"]}, {"t": "12,9 × 10", "c": "129", "d": ["12,9", "1 290", "12 900"]}, {"t": "0,06 × 10", "c": "0,6", "d": ["6", "60", "0,060"]}, {"t": "25,3 × 10", "c": "253", "d": ["25 300", "25,30", "25,3"]}, {"t": "0,5 × 10", "c": "5", "d": ["0,5", "50", "500"]}, {"t": "8,04 × 10", "c": "80,4", "d": ["804", "8 040", "8,040"]}, {"t": "1,25 × 10", "c": "12,5", "d": ["1 250", "1,250", "1,25"]}, {"t": "0,38 × 10", "c": "3,8", "d": ["0,38", "38", "380"]}, {"t": "6,9 × 10", "c": "69", "d": ["690", "6 900", "6,90"]}, {"t": "0,009 × 10", "c": "0,09", "d": ["9", "0,0090", "0,009"]}, {"t": "15,6 × 10", "c": "156", "d": ["15,6", "1 560", "15 600"]}, {"t": "2,07 × 10", "c": "20,7", "d": ["207", "2 070", "2,070"]}, {"t": "0,84 × 10", "c": "8,4", "d": ["840", "0,840", "0,84"]}, {"t": "9,5 × 10", "c": "95", "d": ["9,5", "950", "9 500"]}, {"t": "47,2 × 10", "c": "472", "d": ["4 720", "47 200", "47,20"]}, {"t": "0,1 × 10", "c": "1", "d": ["100", "0,10", "0,1"]}, {"t": "5,36 × 10", "c": "53,6", "d": ["5,36", "536", "5 360"]}, {"t": "31 × 10", "c": "310", "d": ["3 100", "31 000", "31"]}];
+const $=i=>document.getElementById(i);
+const show=id=>["s-start","s-count","s-q","s-end"].forEach(s=>$(s).classList.toggle("hid",s!==id));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let prenom="",qs=[],i=0,res=[],t0=0,tick=null,locked=false;
+// choix du prénom
+(function(){const w=$("who");
+ if(CONFIG.eleves.length){w.innerHTML='<label for="nom">Mon prénom</label><select id="nom"><option value="">— choisis ton prénom —</option>'+CONFIG.eleves.map(n=>'<option>'+n.replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</option>').join("")+'</select>'}
+ else w.innerHTML='<label for="nom">Mon prénom</label><input type="text" id="nom" autocomplete="off" placeholder="Écris ton prénom">';
+ const f=()=>{prenom=$("nom").value.trim();$("start").disabled=!prenom};
+ $("nom").addEventListener("input",f);$("nom").addEventListener("change",f);})();
+$("start").onclick=begin;$("again").onclick=begin;
+function begin(){
+ qs=shuffle(DATA).map(q=>({t:q.t,c:q.c,o:shuffle([q.c,...q.d])}));res=[];i=0;
+ show("s-count");let n=3;$("cnt").textContent=n;
+ const c=setInterval(()=>{n--;if(n>0)$("cnt").textContent=n;else{clearInterval(c);ask()}},1000);}
+function ask(){
+ if(i>=qs.length)return end();
+ const q=qs[i];locked=false;show("s-q");
+ $("qn").textContent="Calcul "+(i+1)+" / "+qs.length;$("calc").textContent=q.t+" =";
+ $("opts").innerHTML="";
+ q.o.forEach((v,k)=>{const b=document.createElement("button");b.className="opt";b.innerHTML="<small>"+(k+1)+"</small>";b.append(v);b.onclick=()=>answer(v);$("opts").append(b)});
+ t0=performance.now();clearInterval(tick);
+ tick=setInterval(()=>{const left=Math.max(0,CONFIG.secondes*1000-(performance.now()-t0));
+  $("fill").style.width=(left/(CONFIG.secondes*10))+"%";$("bar").classList.toggle("low",left<1500);
+  $("sec").textContent=Math.ceil(left/1000)+" s";if(left<=0)answer(null)},40);}
+function answer(v){if(locked)return;locked=true;clearInterval(tick);res.push(v);i++;ask()}
+addEventListener("keydown",e=>{if(!$("s-q").classList.contains("hid")&&/^[1-4]$/.test(e.key)){const q=qs[i];if(q&&!locked)answer(q.o[+e.key-1])}});
+function end(){
+ show("s-end");const bad=[];let note=0;
+ qs.forEach((q,k)=>{if(res[k]===q.c)note++;else bad.push({t:q.t,c:q.c,r:res[k]})});
+ $("sc").textContent=note+" / 20";
+ $("mg").textContent=note>=18?"Excellent !":note>=14?"Très bien !":note>=10?"Bien, continue à t'entraîner.":"Entraîne-toi encore, tu vas y arriver !";
+ const e=$("err");e.innerHTML="";
+ if(bad.length){const h=document.createElement("p");h.innerHTML="<b>À revoir :</b>";e.append(h);const u=document.createElement("ul");
+  bad.forEach(b=>{const l=document.createElement("li");l.textContent=b.t+" = "+b.c+(b.r===null?"  (pas de réponse)":"  (tu as répondu "+b.r+")");u.append(l)});e.append(u)}
+ envoyer(note,bad);}
+function envoyer(note,bad){
+ const d=new Date(),date=d.toLocaleDateString("fr-FR")+" "+d.toLocaleTimeString("fr-FR");
+ const code=prenom+" · "+TITRE+" · "+note+"/20 · "+date;
+ const s=$("send");
+ if(!CONFIG.resultsUrl){s.textContent="Ton résultat : "+code;return}
+ s.textContent="Envoi de ton résultat…";
+ fetch(CONFIG.resultsUrl,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},
+  body:JSON.stringify({date,prenom,qcm:NUM,titre:TITRE,note,total:20,erreurs:bad.map(b=>b.t+" → "+(b.r===null?"-":b.r)).join(" | ")})})
+ .then(()=>{s.textContent="Résultat envoyé à la maîtresse. ("+code+")"})
+ .catch(()=>{s.textContent="Envoi impossible (connexion ?). Montre ceci à la maîtresse : "+code});}
+</script></body></html>
